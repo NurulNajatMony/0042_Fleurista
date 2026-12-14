@@ -3,6 +3,7 @@
 - **Nama Mahasiswa:** Nurul Najat Mony
 - **NIM:** `20240140042`
 - **Dosen Pengampu:** Haris Setyawan, S.T., M.Eng.
+- **Instruktur Dosen:** Pascal.p.p
 - **Asisten Dosen:** Gibran Fathoni Belva
 - **Tema:** UMKM
 - **Dokumen Acuan:** `SRS-FLEURISTA-v1.2` (`Fleurista_SRS_0042`)
