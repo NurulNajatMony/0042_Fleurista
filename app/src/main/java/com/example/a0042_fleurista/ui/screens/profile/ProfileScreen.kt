@@ -207,81 +207,83 @@ fun ProfileScreen(
                 }
             }
 
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Buku Alamat Pengiriman", style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = {
-                        editingAddress = null
-                        showAddressDialog = true
-                    }) {
-                        Icon(Icons.Default.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Tambah Alamat")
+            if (user?.isAdmin != true) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Buku Alamat Pengiriman", style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = {
+                            editingAddress = null
+                            showAddressDialog = true
+                        }) {
+                            Icon(Icons.Default.Add, contentDescription = null)
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Tambah Alamat")
+                        }
                     }
                 }
-            }
 
-            item {
-                SearchInputBar(
-                    value = uiState.addressSearch,
-                    onValueChange = { profileViewModel.updateAddressSearch(it) },
-                    placeholder = "Cari label alamat atau nama penerima..."
-                )
-            }
-
-            if (uiState.addresses.isEmpty()) {
                 item {
-                    EmptyStateView(
-                        title = "Belum Ada Alamat Tersimpan",
-                        subtitle = "Tambahkan alamat rumah, kos, atau kampus untuk memudahkan pemesanan pre-order."
+                    SearchInputBar(
+                        value = uiState.addressSearch,
+                        onValueChange = { profileViewModel.updateAddressSearch(it) },
+                        placeholder = "Cari label alamat atau nama penerima..."
                     )
                 }
-            } else {
-                items(uiState.addresses, key = { it.id }) { addr ->
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(14.dp),
-                            verticalAlignment = Alignment.Top
+
+                if (uiState.addresses.isEmpty()) {
+                    item {
+                        EmptyStateView(
+                            title = "Belum Ada Alamat Tersimpan",
+                            subtitle = "Tambahkan alamat rumah, kos, atau kampus untuk memudahkan pemesanan pre-order."
+                        )
+                    }
+                } else {
+                    items(uiState.addresses, key = { it.id }) { addr ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
-                            Icon(
-                                Icons.Default.LocationOn,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(addr.label, style = MaterialTheme.typography.titleMedium)
-                                Text(
-                                    text = "${addr.recipientName} (${addr.recipientPhone})",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Medium
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(14.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    Icons.Default.LocationOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 2.dp)
                                 )
-                                Text(
-                                    text = addr.fullAddress,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            IconButton(onClick = {
-                                editingAddress = addr
-                                showAddressDialog = true
-                            }) {
-                                Icon(Icons.Default.Edit, contentDescription = "Edit Alamat", tint = MaterialTheme.colorScheme.primary)
-                            }
-                            IconButton(onClick = { deletingAddress = addr }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Hapus Alamat", tint = MaterialTheme.colorScheme.error)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(addr.label, style = MaterialTheme.typography.titleMedium)
+                                    Text(
+                                        text = "${addr.recipientName} (${addr.recipientPhone})",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = addr.fullAddress,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    editingAddress = addr
+                                    showAddressDialog = true
+                                }) {
+                                    Icon(Icons.Default.Edit, contentDescription = "Edit Alamat", tint = MaterialTheme.colorScheme.primary)
+                                }
+                                IconButton(onClick = { deletingAddress = addr }) {
+                                    Icon(Icons.Default.Delete, contentDescription = "Hapus Alamat", tint = MaterialTheme.colorScheme.error)
+                                }
                             }
                         }
                     }

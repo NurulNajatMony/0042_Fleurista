@@ -11,8 +11,8 @@
 **Fleurista** adalah aplikasi mobile Android berbasis **Kotlin** dan **Jetpack Compose (Material Design 3)** dengan arsitektur **MVVM (`ViewModel` + `StateFlow`)** dan navigasi **Navigation Compose** untuk membantu UMKM bunga dan hadiah dalam mengelola katalog buket, *gift box*, serta pemesanan *pre-order*.
 
 Kode sumber proyek dipisahkan menjadi **dua repositori terpisah**:
-1. **Repositori Backend (`0042_Fleurista`)**: REST API Express.js di atas runtime Node.js, autentikasi JWT (`bcryptjs`), basis data relasional MySQL (`fleurista_db`, 6 tabel), dan `firebase-admin` untuk notifikasi push real-time.
-2. **Repositori Android / Frontend (repositori ini)**: Aplikasi Kotlin + Jetpack Compose yang berkomunikasi melalui Retrofit2 + OkHttp3 + Gson, menyimpan token sesi pada DataStore Preferences (tanpa Room Database), menyimpan & membaca nota lokal `.txt`, serta menerima notifikasi real-time melalui Firebase Cloud Messaging (`firebase-messaging`).
+1. **Repositori Backend (`0042_Fleurista_Backend`)**: REST API Express.js di atas runtime Node.js, autentikasi JWT (`bcryptjs`), basis data relasional MySQL (`fleurista_db`, 6 tabel), dan `firebase-admin` untuk notifikasi push real-time.
+2. **Repositori Android / Frontend (`0042_Fleurista`)**: Aplikasi Kotlin + Jetpack Compose yang berkomunikasi melalui Retrofit2 + OkHttp3 + Gson, menyimpan token sesi pada DataStore Preferences (tanpa Room Database), menyimpan & membaca nota lokal `.txt`, serta menerima notifikasi real-time melalui Firebase Cloud Messaging (`firebase-messaging`).
 
 ---
 
@@ -41,7 +41,7 @@ Kode sumber proyek dipisahkan menjadi **dua repositori terpisah**:
 | 6 | **5 Modul CRUDS Penuh** | Create, Read, Update, Delete, Search pada 5 modul utama | Selesai |
 | 7 | **Integrasi REST API** | Retrofit2 + OkHttp3 + Gson (JSON & Header Bearer JWT) | Selesai |
 | 8 | **Penyimpanan Lokal** | DataStore Preferences (token sesi) & Simpan/Baca Nota Offline (`NOTA_<kode>.txt`) | Selesai |
-| 9 | **Notifikasi Real-Time** | Firebase Cloud Messaging (`firebase-messaging` & `firebase-admin`) dengan deep-link ke Detail Pesanan | Selesai |
+| 9 | **Notifikasi Real-Time** | Firebase Cloud Messaging (`firebase-messaging` & `firebase-admin`) dengan deep-link ke Detail Pesanan | Siap Uji (Menunggu Kredensial Firebase) |
 | 10 | **UI / UX** | 100% Jetpack Compose Material 3 dengan palet warna floral Fleurista | Selesai |
 
 ---
@@ -60,13 +60,13 @@ Kode sumber proyek dipisahkan menjadi **dua repositori terpisah**:
 
 ## Laporan Progres Mingguan (Pertemuan 9 – Pertemuan 16)
 
-| Minggu | Pertemuan | Pembaruan Progres | Status |
-| :---: | :---: | :--- | :---: |
-| **Minggu 1** | **Pertemuan 9** | Penyusunan SRS final (`SRS-FLEURISTA-v1.2`), perancangan 6 entitas MySQL, 5 modul CRUDS, dan pemisahan repositori backend & Android | Selesai |
-| **Minggu 2** | **Pertemuan 10** | Inisialisasi proyek Android Jetpack Compose, tema Material 3 floral, model domain 6 entitas, dan konfigurasi dependensi Retrofit/DataStore/Navigation/Coil/FCM | Selesai |
-| **Minggu 3** | **Pertemuan 11** | Implementasi DataStore `SessionManager`, JWT Interceptor & Auto-Refresh `TokenAuthenticator`, layanan FCM, serta layar & ViewModel Login/Register | Selesai |
-| **Minggu 4** | **Pertemuan 12** | Implementasi CRUDS 1 (Kategori Produk) dan CRUDS 2 (Katalog Buket, Detail Produk, pencarian, dan filter kategori) | Selesai |
-| **Minggu 5** | **Pertemuan 13** | Implementasi CRUDS 4 (Profil & Buku Alamat Pengiriman) dan CRUDS 3 (Transaksi Pre-Order, kontrol stok, dan pembaruan status) | Selesai |
-| **Minggu 6** | **Pertemuan 14** | Implementasi CRUDS 5 (Ulasan & Rating Produk pasca-pesanan) serta fitur Simpan & Baca Nota Pesanan Lokal (`.txt`) secara offline | Selesai |
-| **Minggu 7** | **Pertemuan 15** | Integrasi Navigation Compose, 4 menu Bottom Bar, deep-link notifikasi FCM ke Detail Pesanan, dialog konfirmasi, dan pengujian unit | Selesai |
-| **Minggu 8** | **Pertemuan 16** | Finalisasi dokumentasi `README.md`, verifikasi keselarasan 100% aplikasi terhadap `SRS-FLEURISTA-v1.2`, dan verifikasi build APK | Selesai |
+| Pertemuan | Tanggal | Pembaruan Progres (Aktual & Rencana) | Status |
+| :--- | :--- | :--- | :--- |
+| **Pertemuan 9** | 16 Nov 2026 | Penyusunan draft awal SRS (`v0.1`), penetapan ruang lingkup proyek UMKM Fleurista, perancangan 6 entitas MySQL, dan inisialisasi repositori awal. | Selesai |
+| **Pertemuan 10** | 23–26 Nov 2026 | Penyusunan SRS `v1.0` (5 modul CRUDS & kamus data MySQL), pembuatan `schema.sql` & `seed.sql`, implementasi awal Backend Express.js + JWT Auth (`register`, `login`, `refresh`, `logout`), tema Material 3 floral, dan model 6 entitas di Android. | Selesai |
+| **Pertemuan 11** | 28 Nov – 05 Des 2026 | Revisi SRS `v1.1` (28 Nov) hingga pengumpulan **SRS Final `v1.2` (05 Desember 2026)** sesuai masukan asisten dosen: pembaruan Daftar Isi statis, tech stack Bab 1.1, arsitektur + FCM, skenario error Sequence Diagram, ERD Chen + Crow's Foot (`fcm_token`), Use Case lurus, 7 Activity Diagram PlantUML (termasuk alur pasca-pesanan hingga ulasan), serta penetapan 2 repositori terpisah. | Selesai |
+| **Pertemuan 12** | 06–14 Des 2026 | Pemisahan proyek menjadi 2 repositori (`0042_Fleurista_Backend` untuk VS Code & `0042_Fleurista` untuk Android Studio), penyelesaian seluruh Backend REST API (5 modul CRUDS penuh, `fcm_token`, `firebase-admin`, teruji 32/32 tes ke MySQL), serta implementasi aplikasi Android Kotlin + Jetpack Compose (Retrofit2 + JWT Auto-Refresh, DataStore, 5 modul CRUDS, Nota Lokal `.txt`, FCM service, unit test, build APK lulus). | Selesai |
+| **Pertemuan 13** | 15 Des 2026 | Audit keselarasan kode terhadap `SRS-FLEURISTA-v1.2` & Pedoman Project Akhir, penyesuaian Role-Based UI halaman Profil (Buku Alamat khusus Pelanggan sesuai Use Case B.4), dan sinkronisasi repositori `0042_Fleurista_Backend` serta `0042_Fleurista`. | Selesai |
+| **Pertemuan 14** | Rencana | Pemasangan file kredensial Firebase (`google-services.json` & `serviceAccountKey.json`) dan pengujian notifikasi push real-time FCM pada Emulator/perangkat Android. | Dalam Proses |
+| **Pertemuan 15** | Rencana | Pengujian menyeluruh (*end-to-end*) seluruh skenario Admin & Pelanggan, pengujian skenario error & baca nota `.txt` offline, penyempurnaan UI/UX, serta penambahan screenshot demo pada `README.md`. | Direncanakan |
+| **Pertemuan 16** | Rencana | Pengecekan akhir kesesuaian aplikasi dengan `SRS-FLEURISTA-v1.2`, finalisasi `README.md`, build APK final, dan persiapan presentasi serta wawancara teknis. | Direncanakan |
