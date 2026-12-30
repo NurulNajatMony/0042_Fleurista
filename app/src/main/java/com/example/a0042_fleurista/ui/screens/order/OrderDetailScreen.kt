@@ -1,3 +1,4 @@
+// file layar Detail Pesanan: rincian transaksi, simpan nota .txt, kontrol status Admin, & aksi Pelanggan
 package com.example.a0042_fleurista.ui.screens.order
 
 import androidx.compose.foundation.layout.Arrangement
@@ -61,8 +62,10 @@ import com.example.a0042_fleurista.ui.screens.review.ReviewFormDialog
 import com.example.a0042_fleurista.ui.viewmodel.OrderViewModel
 import com.example.a0042_fleurista.ui.viewmodel.ReviewViewModel
 
+// daftar 4 status pesanan yang bisa dipilih Admin Toko (memicu notifikasi FCM ke Pelanggan)
 private val ADMIN_STATUS_OPTIONS = listOf("Pending", "Diproses", "Selesai", "Dibatalkan")
 
+// halaman Detail Pesanan (tujuan juga ketika user mengetuk notifikasi FCM pesanan)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun OrderDetailScreen(
@@ -77,15 +80,18 @@ fun OrderDetailScreen(
     val reviewState by reviewViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // state untuk 4 dialog aksi (edit pending, konfirmasi batal, konfirmasi hapus, tulis ulasan)
     var showEditPendingDialog by remember { mutableStateOf(false) }
     var showCancelDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showReviewDialog by remember { mutableStateOf(false) }
 
+    // ambil detail lengkap pesanan dari GET /api/orders/{orderId}
     LaunchedEffect(orderId) {
         orderViewModel.loadOrderDetail(orderId)
     }
 
+    // dengarkan notifikasi Snackbar dari OrderViewModel maupun ReviewViewModel
     LaunchedEffect(uiState.errorMessage, uiState.successMessage, reviewState.errorMessage, reviewState.successMessage) {
         uiState.errorMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -117,6 +123,7 @@ fun OrderDetailScreen(
                     }
                 },
                 actions = {
+                    // ikon pintas untuk langsung melihat daftar file Nota Tersimpan (.txt)
                     IconButton(onClick = onOpenSavedReceipts) {
                         Icon(Icons.Default.Description, contentDescription = "Nota Tersimpan")
                     }
@@ -136,6 +143,7 @@ fun OrderDetailScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // 1. kartu rincian lengkap transaksi pre-order
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
@@ -167,6 +175,7 @@ fun OrderDetailScreen(
                     }
                 }
 
+                // 2. tombol "Simpan Nota (.txt)" untuk Admin & Pelanggan (sesuai Bab 2.3 & Bab 3.7 SRS)
                 Button(
                     onClick = { orderViewModel.saveReceiptTxt(order) },
                     shape = RoundedCornerShape(12.dp),
@@ -179,7 +188,9 @@ fun OrderDetailScreen(
                     Text("Simpan Nota (.txt)", fontWeight = FontWeight.Bold)
                 }
 
+                // 3. panel kontrol berdasarkan role (RBAC): Admin vs Pelanggan
                 if (isAdmin) {
+                    // khusus Admin Toko: chip pengubah status pesanan & tombol hapus data pesanan
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
@@ -216,6 +227,7 @@ fun OrderDetailScreen(
                         }
                     }
                 } else {
+                    // khusus Pelanggan: jika status masih Pending, bisa ubah tanggal/ucapan atau batalkan
                     if (order.status == "Pending") {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -241,6 +253,7 @@ fun OrderDetailScreen(
                         }
                     }
 
+                    // khusus Pelanggan: pesanan Pending/Dibatalkan bisa dihapus dari daftar riwayat
                     if (order.status == "Pending" || order.status == "Dibatalkan") {
                         OutlinedButton(
                             onClick = { showDeleteDialog = true },
@@ -253,6 +266,7 @@ fun OrderDetailScreen(
                         }
                     }
 
+                    // khusus Pelanggan: jika pesanan sudah Selesai, muncul tombol cepat Tulis Ulasan
                     if (order.status == "Selesai") {
                         Button(
                             onClick = { showReviewDialog = true },
@@ -272,6 +286,7 @@ fun OrderDetailScreen(
         }
     }
 
+    // dialog edit tanggal kirim dan pesan kartu ucapan oleh Pelanggan (khusus status Pending)
     if (showEditPendingDialog && order != null) {
         var newDate by remember(order) { mutableStateOf(order.deliveryDate) }
         var newCard by remember(order) { mutableStateOf(order.greetingCardText) }
@@ -314,6 +329,7 @@ fun OrderDetailScreen(
         )
     }
 
+    // dialog konfirmasi pembatalan pesanan oleh Pelanggan (stok otomatis dikembalikan)
     if (showCancelDialog && order != null) {
         ConfirmActionDialog(
             title = "Batalkan Pesanan?",
@@ -327,6 +343,7 @@ fun OrderDetailScreen(
         )
     }
 
+    // dialog konfirmasi hapus pesanan (NFR-03): jika berhasil, kembali ke halaman sebelumnya
     if (showDeleteDialog && order != null) {
         ConfirmActionDialog(
             title = "Hapus Pesanan?",
@@ -341,6 +358,7 @@ fun OrderDetailScreen(
         )
     }
 
+    // dialog kirim ulasan untuk produk pada pesanan yang sudah Selesai
     if (showReviewDialog && order != null) {
         val reviewProduct = Product(
             id = order.productId,
@@ -364,6 +382,7 @@ fun OrderDetailScreen(
     }
 }
 
+// baris tampilan satu pasang label kecil dan isi rincian di kartu Detail Pesanan
 @Composable
 private fun DetailRow(label: String, value: String) {
     Column(modifier = Modifier.fillMaxWidth()) {

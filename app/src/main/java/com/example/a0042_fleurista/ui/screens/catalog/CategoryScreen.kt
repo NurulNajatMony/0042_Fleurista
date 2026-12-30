@@ -1,3 +1,4 @@
+// file layar Daftar & Kelola Kategori Produk (CRUDS 1: cari, tambah, ubah, hapus)
 package com.example.a0042_fleurista.ui.screens.catalog
 
 import androidx.compose.foundation.layout.Arrangement
@@ -50,6 +51,7 @@ import com.example.a0042_fleurista.ui.components.LoadingView
 import com.example.a0042_fleurista.ui.components.SearchInputBar
 import com.example.a0042_fleurista.ui.viewmodel.CatalogViewModel
 
+// halaman Kategori: Pelanggan hanya bisa melihat & mencari, Admin bisa tambah/ubah/hapus (RBAC)
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryScreen(
@@ -60,14 +62,17 @@ fun CategoryScreen(
     val uiState by catalogViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // state untuk dialog tambah/edit kategori dan konfirmasi hapus
     var showFormDialog by remember { mutableStateOf(false) }
     var editingCategory by remember { mutableStateOf<Category?>(null) }
     var deletingCategory by remember { mutableStateOf<Category?>(null) }
 
+    // muat seluruh daftar kategori dari GET /api/categories saat layar dibuka
     LaunchedEffect(Unit) {
         catalogViewModel.loadCategories("")
     }
 
+    // tampilkan pesan error (termasuk 409 jika kategori masih punya produk) atau sukses di Snackbar
     LaunchedEffect(uiState.errorMessage, uiState.successMessage) {
         uiState.errorMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -91,6 +96,7 @@ fun CategoryScreen(
             )
         },
         floatingActionButton = {
+            // RBAC: tombol tambah kategori (+) hanya muncul bagi Admin Toko
             if (isAdmin) {
                 FloatingActionButton(
                     onClick = {
@@ -111,6 +117,7 @@ fun CategoryScreen(
                 .fillMaxSize()
                 .padding(padding)
         ) {
+            // kolom pencarian kategori real-time (?search=...)
             SearchInputBar(
                 value = uiState.categorySearch,
                 onValueChange = { catalogViewModel.loadCategories(it) },
@@ -126,7 +133,9 @@ fun CategoryScreen(
                     subtitle = "Belum ada kategori yang cocok dengan kata kunci pencarian."
                 )
             } else {
+                // daftar kartu kategori beserta tombol edit & hapus bagi Admin
                 LazyColumn(
+                    modifier = Modifier.weight(1f),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 84.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
@@ -171,6 +180,7 @@ fun CategoryScreen(
         }
     }
 
+    // dialog tambah / ubah data kategori (khusus Admin)
     if (showFormDialog) {
         var name by remember(editingCategory) { mutableStateOf(editingCategory?.name.orEmpty()) }
         var description by remember(editingCategory) { mutableStateOf(editingCategory?.description.orEmpty()) }
@@ -218,6 +228,7 @@ fun CategoryScreen(
         )
     }
 
+    // dialog konfirmasi wajib sebelum menghapus kategori (NFR-03)
     deletingCategory?.let { target ->
         ConfirmActionDialog(
             title = "Hapus Kategori?",

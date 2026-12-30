@@ -1,3 +1,4 @@
+// file komponen UI pakai-ulang (format Rupiah, kolom cari, badge status, bintang rating, dialog konfirmasi)
 package com.example.a0042_fleurista.ui.components
 
 import androidx.compose.foundation.background
@@ -12,7 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
@@ -24,7 +27,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,19 +34,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.util.Locale
 
+// mengubah angka harga Double menjadi teks mata uang Rupiah Indonesia tanpa angka di belakang koma (contoh: Rp150.000)
 fun formatRupiah(amount: Double): String {
     val formatter = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"))
     formatter.maximumFractionDigits = 0
     return formatter.format(amount)
 }
 
+// kolom pencarian berbentuk kapsul (pill) dengan tombol hapus teks & ikon kaca pembesar dusty mauve
 @Composable
 fun SearchInputBar(
     value: String,
@@ -52,24 +58,75 @@ fun SearchInputBar(
     placeholder: String,
     modifier: Modifier = Modifier
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        placeholder = { Text(placeholder) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-        trailingIcon = {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.surface,
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(elevation = 4.dp, shape = RoundedCornerShape(50), spotColor = Color(0x18000000))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 18.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // area teks input pencarian beserta placeholder saat masih kosong
+            Box(modifier = Modifier.weight(1f)) {
+                if (value.isBlank()) {
+                    Text(
+                        text = placeholder,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                BasicTextField(
+                    value = value,
+                    onValueChange = onValueChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp)
+                )
+            }
+            // tombol X untuk langsung membersihkan kata kunci pencarian jika ada isinya
             if (value.isNotBlank()) {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Bersihkan")
+                IconButton(
+                    onClick = { onValueChange("") },
+                    modifier = Modifier.size(34.dp)
+                ) {
+                    Icon(
+                        Icons.Default.Close,
+                        contentDescription = "Bersihkan",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
             }
-        },
-        singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier.fillMaxWidth()
-    )
+            // tombol lingkaran ikon cari di sisi kanan bar pencarian
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Cari",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
 }
 
+// label warna otomatis untuk membedakan status pesanan (Pending, Diproses, Selesai, Dibatalkan)
 @Composable
 fun StatusBadge(status: String, modifier: Modifier = Modifier) {
     val (bg, fg) = when (status) {
@@ -95,6 +152,7 @@ fun StatusBadge(status: String, modifier: Modifier = Modifier) {
     }
 }
 
+// barisan 5 ikon bintang untuk menampilkan rating atau memilih rating (jika onRatingSelected diisi)
 @Composable
 fun StarRatingRow(
     rating: Int,
@@ -111,6 +169,7 @@ fun StarRatingRow(
                 modifier = Modifier
                     .size(starSize.dp)
                     .then(
+                        // aktifkan klik hanya saat dipakai di form input ulasan
                         if (onRatingSelected != null) {
                             Modifier
                                 .clip(RoundedCornerShape(6.dp))
@@ -124,6 +183,7 @@ fun StarRatingRow(
     }
 }
 
+// dialog konfirmasi wajib sebelum aksi hapus, pembatalan, atau logout (sesuai NFR-03 SRS)
 @Composable
 fun ConfirmActionDialog(
     title: String,
@@ -140,6 +200,7 @@ fun ConfirmActionDialog(
         confirmButton = {
             TextButton(
                 onClick = onConfirm,
+                // beri warna merah error jika aksi bersifat menghapus/berisiko
                 colors = if (isDestructive) {
                     ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 } else {
@@ -157,6 +218,7 @@ fun ConfirmActionDialog(
     )
 }
 
+// indikator loading berputar di tengah layar saat mengambil data dari server
 @Composable
 fun LoadingView(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -164,6 +226,7 @@ fun LoadingView(modifier: Modifier = Modifier) {
     }
 }
 
+// tampilan kosong yang ramah pengguna ketika hasil pencarian/daftar data belum ada
 @Composable
 fun EmptyStateView(
     title: String,

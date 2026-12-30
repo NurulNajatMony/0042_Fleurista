@@ -1,3 +1,4 @@
+// file layar Nota Tersimpan (Offline .txt): daftar file nota lokal, baca isi struk, & hapus file (Bab 3.7 SRS)
 package com.example.a0042_fleurista.ui.screens.order
 
 import androidx.compose.foundation.clickable
@@ -53,6 +54,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// halaman pembaca file nota offline .txt yang disimpan di memori internal HP lewat Java File API
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SavedReceiptsScreen(
@@ -63,12 +65,15 @@ fun SavedReceiptsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var deletingReceipt by remember { mutableStateOf<SavedReceipt?>(null) }
 
+    // format tanggal waktu modifikasi file nota dalam bahasa Indonesia
     val dateFormatter = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID")) }
 
+    // baca ulang seluruh daftar file NOTA_*.txt dari folder lokal setiap layar dibuka
     LaunchedEffect(Unit) {
         orderViewModel.loadSavedReceipts()
     }
 
+    // tampilkan pesan error atau notifikasi penghapusan file nota di Snackbar
     LaunchedEffect(uiState.errorMessage, uiState.successMessage) {
         uiState.errorMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -100,6 +105,7 @@ fun SavedReceiptsScreen(
                 modifier = Modifier.padding(padding)
             )
         } else {
+            // daftar kartu file nota .txt; klik kartu untuk membuka isi struk, klik ikon sampah untuk hapus
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
@@ -146,6 +152,7 @@ fun SavedReceiptsScreen(
         }
     }
 
+    // dialog pembaca isi teks struk .txt dengan font Monospace agar garis & kolom struk tetap rapi
     if (uiState.openedReceiptName != null && uiState.openedReceiptContent != null) {
         AlertDialog(
             onDismissRequest = { orderViewModel.closeSavedReceipt() },
@@ -166,6 +173,7 @@ fun SavedReceiptsScreen(
         )
     }
 
+    // dialog konfirmasi sebelum menghapus file nota lokal (NFR-03)
     deletingReceipt?.let { target ->
         ConfirmActionDialog(
             title = "Hapus File Nota?",

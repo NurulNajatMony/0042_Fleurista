@@ -1,3 +1,4 @@
+// file penghubung ViewModel ke endpoint buku alamat pengiriman pelanggan (CRUDS 4)
 package com.example.a0042_fleurista.data.repository
 
 import com.example.a0042_fleurista.data.remote.AddressRequest
@@ -5,8 +6,10 @@ import com.example.a0042_fleurista.data.remote.FleuristaApiService
 import com.example.a0042_fleurista.data.remote.RetrofitClient
 import com.example.a0042_fleurista.domain.model.DeliveryAddress
 
+// menangani ambil, cari, tambah, ubah, dan hapus alamat pengiriman pelanggan
 class ProfileRepository(private val apiService: FleuristaApiService) {
 
+    // mengambil daftar alamat pengiriman milik pelanggan lewat GET /api/addresses
     suspend fun getAddresses(search: String? = null): Result<List<DeliveryAddress>> {
         return try {
             val response = apiService.getAddresses(search?.takeIf { it.isNotBlank() })
@@ -21,6 +24,7 @@ class ProfileRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // menambah alamat pengiriman baru milik pelanggan lewat POST /api/addresses
     suspend fun createAddress(
         label: String,
         recipientName: String,
@@ -42,6 +46,7 @@ class ProfileRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // memperbarui detail alamat pengiriman lewat PUT /api/addresses/{id}
     suspend fun updateAddress(
         id: Int,
         label: String,
@@ -65,6 +70,7 @@ class ProfileRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // menghapus alamat lewat DELETE /api/addresses/{id} (ditolak 409 jika sudah dipakai di tabel orders)
     suspend fun deleteAddress(id: Int): Result<Unit> {
         return try {
             val response = apiService.deleteAddress(id)

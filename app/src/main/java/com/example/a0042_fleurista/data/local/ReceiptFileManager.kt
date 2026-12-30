@@ -1,3 +1,4 @@
+// file untuk menyimpan, menampilkan daftar, membaca, dan menghapus nota pesanan lokal (.txt) secara offline
 package com.example.a0042_fleurista.data.local
 
 import android.content.Context
@@ -9,8 +10,10 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+// mengelola folder dan file nota lokal (.txt) di penyimpanan internal HP
 class ReceiptFileManager(private val context: Context) {
 
+    // membuat atau mengambil folder khusus penyimpanan nota
     private val receiptsDir: File
         get() {
             val dir = File(context.filesDir, "notas")
@@ -18,6 +21,7 @@ class ReceiptFileManager(private val context: Context) {
             return dir
         }
 
+    // menyimpan rincian pesanan ke file NOTA_<kode>.txt secara lokal
     fun saveOrderReceipt(order: PreOrderTransaction): File {
         val safeCode = order.orderCode.replace(Regex("[^A-Za-z0-9_-]"), "_")
         val file = File(receiptsDir, "NOTA_${safeCode}.txt")
@@ -25,6 +29,7 @@ class ReceiptFileManager(private val context: Context) {
         return file
     }
 
+    // mengambil daftar seluruh file nota .txt dari memori internal (terbaru di atas)
     fun listReceipts(): List<SavedReceipt> {
         val files = receiptsDir.listFiles { file ->
             file.isFile && file.name.endsWith(".txt", ignoreCase = true)
@@ -41,6 +46,7 @@ class ReceiptFileManager(private val context: Context) {
             }
     }
 
+    // membaca isi teks file nota .txt agar bisa dilihat offline
     fun readReceipt(fileName: String): String {
         val file = File(receiptsDir, fileName)
         if (!file.exists()) {
@@ -49,12 +55,14 @@ class ReceiptFileManager(private val context: Context) {
         return file.readText(Charsets.UTF_8)
     }
 
+    // menghapus file nota .txt dari memori internal HP
     fun deleteReceipt(fileName: String): Boolean {
         val file = File(receiptsDir, fileName)
         return file.exists() && file.delete()
     }
 
     companion object {
+        // memformat data transaksi pesanan menjadi teks nota yang rapi
         fun formatReceiptText(order: PreOrderTransaction): String {
             val idLocale = Locale.forLanguageTag("id-ID")
             val currency = NumberFormat.getCurrencyInstance(idLocale)

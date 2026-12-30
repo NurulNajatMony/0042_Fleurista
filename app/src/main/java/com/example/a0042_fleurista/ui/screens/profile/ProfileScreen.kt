@@ -1,6 +1,9 @@
+// file layar Profil Pengguna & Buku Alamat Pengiriman khusus Pelanggan (CRUDS 4)
 package com.example.a0042_fleurista.ui.screens.profile
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,24 +12,23 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +40,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +48,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -56,9 +60,11 @@ import com.example.a0042_fleurista.domain.model.User
 import com.example.a0042_fleurista.ui.components.ConfirmActionDialog
 import com.example.a0042_fleurista.ui.components.EmptyStateView
 import com.example.a0042_fleurista.ui.components.SearchInputBar
+import com.example.a0042_fleurista.ui.theme.RosePrimary
+import com.example.a0042_fleurista.ui.theme.RosePrimaryDeep
 import com.example.a0042_fleurista.ui.viewmodel.ProfileViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+// layar utama tab Profil (Admin hanya lihat/ubah profil & logout; Pelanggan ditambah CRUDS 4 Buku Alamat)
 @Composable
 fun ProfileScreen(
     fallbackUser: User?,
@@ -70,16 +76,19 @@ fun ProfileScreen(
     val uiState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // state untuk dialog edit profil, dialog alamat, konfirmasi hapus alamat, dan konfirmasi logout
     var showEditProfileDialog by remember { mutableStateOf(false) }
     var showAddressDialog by remember { mutableStateOf(false) }
     var editingAddress by remember { mutableStateOf<DeliveryAddress?>(null) }
     var deletingAddress by remember { mutableStateOf<DeliveryAddress?>(null) }
     var showLogoutDialog by remember { mutableStateOf(false) }
 
+    // muat data profil terbaru & buku alamat dari server saat tab Profil dibuka
     LaunchedEffect(Unit) {
         profileViewModel.loadProfileAndAddresses()
     }
 
+    // tampilkan Snackbar jika ada error (termasuk 409 alamat masih dipakai pesanan) atau sukses
     LaunchedEffect(uiState.errorMessage, uiState.successMessage) {
         uiState.errorMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -91,122 +100,111 @@ fun ProfileScreen(
         }
     }
 
+    // gunakan data profil terbaru dari server, atau fallback dari DataStore jika masih memuat
     val user = uiState.profile ?: fallbackUser
+    val initial = user?.name?.trim()?.firstOrNull()?.uppercaseChar()?.toString() ?: "F"
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Profil & Alamat", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = { showLogoutDialog = true }) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Logout,
-                            contentDescription = "Logout",
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            )
-        },
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // 1. kartu header profil gradasi rose mauve berisi avatar inisial, nama, email, no HP, & badge role
             item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(RosePrimaryDeep, RosePrimary, Color(0xFFC98B98))
+                                )
+                            )
+                            .padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(74.dp)
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.94f)),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = user?.name ?: "-",
-                                    style = MaterialTheme.typography.titleLarge
-                                )
-                                Text(
-                                    text = user?.email ?: "-",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = user?.phone ?: "-",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Surface(
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                shape = RoundedCornerShape(20.dp)
-                            ) {
-                                Text(
-                                    text = if (user?.isAdmin == true) "Admin Toko" else "Pelanggan",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
+                            Text(
+                                text = initial,
+                                style = MaterialTheme.typography.displaySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { showEditProfileDialog = true },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.Edit, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Edit Profil")
-                            }
-                            OutlinedButton(
-                                onClick = { showLogoutDialog = true },
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Keluar")
-                            }
+                        Text(
+                            text = user?.name ?: "-",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = Color.White
+                        )
+                        Text(
+                            text = user?.email ?: "-",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color.White.copy(alpha = 0.9f)
+                        )
+                        Text(
+                            text = user?.phone ?: "-",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.85f)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Surface(
+                            color = Color.White.copy(alpha = 0.24f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                text = if (user?.isAdmin == true) "Admin Toko" else "Pelanggan",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                            )
                         }
                     }
                 }
             }
 
+            // 2. baris tombol aksi akun: Edit Profil & Keluar (Logout dengan dialog konfirmasi)
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedButton(
-                        onClick = onOpenCategories,
-                        shape = RoundedCornerShape(12.dp),
+                        onClick = { showEditProfileDialog = true },
+                        shape = RoundedCornerShape(50),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Category, contentDescription = null)
+                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Kategori")
+                        Text("Edit Profil")
                     }
                     OutlinedButton(
-                        onClick = onOpenSavedReceipts,
-                        shape = RoundedCornerShape(12.dp),
+                        onClick = { showLogoutDialog = true },
+                        shape = RoundedCornerShape(50),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Default.Description, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Nota .txt")
+                        Text("Keluar")
                     }
                 }
             }
 
+            // 3. bagian Buku Alamat Pengiriman (CRUDS 4) — RBAC: hanya tampil untuk Pelanggan, disembunyikan bagi Admin
             if (user?.isAdmin != true) {
                 item {
                     Row(
@@ -214,23 +212,28 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Buku Alamat Pengiriman", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            text = "Buku Alamat",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
                         TextButton(onClick = {
                             editingAddress = null
                             showAddressDialog = true
                         }) {
-                            Icon(Icons.Default.Add, contentDescription = null)
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Tambah Alamat")
+                            Text("Tambah")
                         }
                     }
                 }
 
+                // kolom pencarian alamat (?search=...)
                 item {
                     SearchInputBar(
                         value = uiState.addressSearch,
                         onValueChange = { profileViewModel.updateAddressSearch(it) },
-                        placeholder = "Cari label alamat atau nama penerima..."
+                        placeholder = "Cari label alamat atau penerima..."
                     )
                 }
 
@@ -242,10 +245,11 @@ fun ProfileScreen(
                         )
                     }
                 } else {
+                    // daftar kartu alamat milik pelanggan beserta tombol Edit dan Hapus
                     items(uiState.addresses, key = { it.id }) { addr ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
+                            shape = RoundedCornerShape(20.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                         ) {
@@ -255,20 +259,30 @@ fun ProfileScreen(
                                     .padding(14.dp),
                                 verticalAlignment = Alignment.Top
                             ) {
-                                Icon(
-                                    Icons.Default.LocationOn,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(top = 2.dp)
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.LocationOn,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(addr.label, style = MaterialTheme.typography.titleMedium)
                                     Text(
                                         text = "${addr.recipientName} (${addr.recipientPhone})",
                                         style = MaterialTheme.typography.bodySmall,
-                                        fontWeight = FontWeight.Medium
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.secondary
                                     )
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
                                         text = addr.fullAddress,
                                         style = MaterialTheme.typography.bodyMedium,
@@ -292,6 +306,7 @@ fun ProfileScreen(
         }
     }
 
+    // dialog ubah nama lengkap dan nomor HP user (PUT /api/auth/profile)
     if (showEditProfileDialog && user != null) {
         var name by remember(user) { mutableStateOf(user.name) }
         var phone by remember(user) { mutableStateOf(user.phone) }
@@ -335,6 +350,7 @@ fun ProfileScreen(
         )
     }
 
+    // dialog tambah / ubah alamat pengiriman
     if (showAddressDialog) {
         AddressFormDialog(
             initial = editingAddress,
@@ -347,6 +363,7 @@ fun ProfileScreen(
         )
     }
 
+    // dialog konfirmasi wajib sebelum menghapus alamat (NFR-03)
     deletingAddress?.let { target ->
         ConfirmActionDialog(
             title = "Hapus Alamat?",
@@ -359,6 +376,7 @@ fun ProfileScreen(
         )
     }
 
+    // dialog konfirmasi wajib sebelum logout (hapus sesi DataStore & token FCM di server)
     if (showLogoutDialog) {
         ConfirmActionDialog(
             title = "Keluar dari Akun?",
@@ -373,6 +391,7 @@ fun ProfileScreen(
     }
 }
 
+// dialog form pakai-ulang untuk menambah atau mengubah alamat pengiriman (juga dipanggil dari CreateOrderScreen)
 @Composable
 fun AddressFormDialog(
     initial: DeliveryAddress?,

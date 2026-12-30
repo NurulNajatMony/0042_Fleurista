@@ -1,3 +1,4 @@
+// file layar Formulir Buat Pesanan Pre-Order baru oleh Pelanggan (POST /api/orders)
 package com.example.a0042_fleurista.ui.screens.order
 
 import androidx.compose.foundation.border
@@ -55,6 +56,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 
+// halaman checkout pre-order: atur jumlah, pilih/tambah alamat, tanggal kirim, & pesan kartu ucapan
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateOrderScreen(
@@ -70,29 +72,34 @@ fun CreateOrderScreen(
     val profileState by profileViewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // siapkan tanggal default H+2 hari dari hari ini (format YYYY-MM-DD) untuk memudahkan pre-order
     val defaultDate = remember {
         val cal = Calendar.getInstance()
         cal.add(Calendar.DAY_OF_MONTH, 2)
         SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
     }
 
+    // state lokal formulir pembuatan pesanan
     var selectedAddressId by remember { mutableStateOf<Int?>(null) }
     var quantity by remember { mutableIntStateOf(1) }
     var deliveryDate by remember { mutableStateOf(defaultDate) }
     var greetingCardText by remember { mutableStateOf("") }
     var showAddAddressDialog by remember { mutableStateOf(false) }
 
+    // muat detail produk yang dipilih dan daftar alamat milik pelanggan saat layar dibuka
     LaunchedEffect(productId) {
         catalogViewModel.loadProductDetail(productId)
         orderViewModel.loadAddressesForOrder()
     }
 
+    // pilih otomatis alamat pertama bila pelanggan sudah punya alamat tersimpan
     LaunchedEffect(orderState.addresses) {
         if (selectedAddressId == null && orderState.addresses.isNotEmpty()) {
             selectedAddressId = orderState.addresses.first().id
         }
     }
 
+    // tampilkan pesan validasi/error (misal stok tidak mencukupi) di Snackbar
     LaunchedEffect(orderState.errorMessage, profileState.errorMessage) {
         orderState.errorMessage?.let {
             snackbarHostState.showSnackbar(it)
@@ -122,6 +129,7 @@ fun CreateOrderScreen(
         if (product == null) {
             LoadingView(modifier = Modifier.padding(padding))
         } else {
+            // hitung estimasi total harga secara real-time di UI (tetap dihitung ulang di backend)
             val totalPrice = product.price * quantity
 
             Column(
@@ -132,6 +140,7 @@ fun CreateOrderScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // 1. ringkasan produk yang sedang dipesan beserta harga satuan & stok tersedia
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -147,6 +156,7 @@ fun CreateOrderScreen(
                     }
                 }
 
+                // 2. pengatur jumlah pesanan (dibatasi antara 1 sampai stok produk yang tersedia)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -174,6 +184,7 @@ fun CreateOrderScreen(
                     }
                 }
 
+                // 3. pemilih alamat pengiriman + tombol tambah alamat cepat jika belum punya
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -227,6 +238,7 @@ fun CreateOrderScreen(
                     }
                 }
 
+                // 4. input tanggal pengiriman / pengambilan pre-order
                 OutlinedTextField(
                     value = deliveryDate,
                     onValueChange = { deliveryDate = it },
@@ -236,6 +248,7 @@ fun CreateOrderScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // 5. input catatan kartu ucapan gratis untuk penerima buket
                 OutlinedTextField(
                     value = greetingCardText,
                     onValueChange = { greetingCardText = it },
@@ -246,6 +259,7 @@ fun CreateOrderScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
 
+                // 6. ringkasan total pembayaran
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(14.dp),
@@ -268,6 +282,7 @@ fun CreateOrderScreen(
                     }
                 }
 
+                // 7. tombol kirim pesanan ke API POST /api/orders (mengurangi stok & kirim notif FCM ke Admin)
                 Button(
                     onClick = {
                         orderViewModel.createOrder(
@@ -294,6 +309,7 @@ fun CreateOrderScreen(
         }
     }
 
+    // dialog tambah alamat pengiriman baru langsung dari halaman checkout
     if (showAddAddressDialog) {
         AddressFormDialog(
             initial = null,

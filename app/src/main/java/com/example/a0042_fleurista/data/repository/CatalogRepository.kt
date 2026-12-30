@@ -1,3 +1,4 @@
+// file penghubung ViewModel ke endpoint REST API kategori dan katalog produk (CRUDS 1 & 2)
 package com.example.a0042_fleurista.data.repository
 
 import com.example.a0042_fleurista.data.remote.CategoryRequest
@@ -7,13 +8,17 @@ import com.example.a0042_fleurista.data.remote.RetrofitClient
 import com.example.a0042_fleurista.domain.model.Category
 import com.example.a0042_fleurista.domain.model.Product
 
+// menangani ambil, cari, tambah, ubah, dan hapus kategori serta produk buket
 class CatalogRepository(private val apiService: FleuristaApiService) {
 
+    // mengambil daftar kategori dari GET /api/categories (bisa pakai kata kunci pencarian)
     suspend fun getCategories(search: String? = null): Result<List<Category>> {
         return try {
+            // kirim parameter search hanya jika tidak kosong
             val response = apiService.getCategories(search?.takeIf { it.isNotBlank() })
             val data = response.body()?.data
             if (response.isSuccessful && data != null) {
+                // konversi list CategoryDto menjadi list model domain Category
                 Result.success(data.map { it.toDomain() })
             } else {
                 Result.failure(Exception(RetrofitClient.extractErrorMessage(response, "Gagal memuat kategori.")))
@@ -23,6 +28,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // menambah kategori baru lewat POST /api/categories (khusus Admin Toko)
     suspend fun createCategory(name: String, description: String): Result<Category> {
         return try {
             val response = apiService.createCategory(CategoryRequest(name, description))
@@ -37,6 +43,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // memperbarui nama/deskripsi kategori lewat PUT /api/categories/{id} (khusus Admin Toko)
     suspend fun updateCategory(id: Int, name: String, description: String): Result<Category> {
         return try {
             val response = apiService.updateCategory(id, CategoryRequest(name, description))
@@ -51,12 +58,14 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // menghapus kategori lewat DELETE /api/categories/{id} (server mengembalikan 409 jika masih punya produk)
     suspend fun deleteCategory(id: Int): Result<Unit> {
         return try {
             val response = apiService.deleteCategory(id)
             if (response.isSuccessful) {
                 Result.success(Unit)
             } else {
+                // ambil pesan 409 Conflict atau error lain dari backend untuk ditampilkan ke Admin
                 Result.failure(Exception(RetrofitClient.extractErrorMessage(response, "Gagal menghapus kategori.")))
             }
         } catch (e: Exception) {
@@ -64,10 +73,12 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // mengambil daftar produk dari GET /api/products dengan filter opsional pencarian & ID kategori
     suspend fun getProducts(search: String? = null, categoryId: Int? = null): Result<List<Product>> {
         return try {
             val response = apiService.getProducts(
                 search = search?.takeIf { it.isNotBlank() },
+                // kirim category_id hanya jika valid (> 0), jika null berarti tampilkan semua kategori
                 categoryId = categoryId?.takeIf { it > 0 }
             )
             val data = response.body()?.data
@@ -81,6 +92,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // mengambil detail satu produk berdasarkan ID lewat GET /api/products/{id}
     suspend fun getProductById(id: Int): Result<Product> {
         return try {
             val response = apiService.getProductById(id)
@@ -95,6 +107,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // menambah produk buket/gift box baru lewat POST /api/products (khusus Admin Toko)
     suspend fun createProduct(
         categoryId: Int,
         name: String,
@@ -105,6 +118,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
     ): Result<Product> {
         return try {
             val response = apiService.createProduct(
+                // jika imageUrl kosong/spasi saja, kirim null ke server
                 ProductRequest(categoryId, name, description, price, stock, imageUrl?.takeIf { it.isNotBlank() })
             )
             val data = response.body()?.data
@@ -118,6 +132,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // memperbarui detail, harga, stok, atau foto produk lewat PUT /api/products/{id} (khusus Admin Toko)
     suspend fun updateProduct(
         id: Int,
         categoryId: Int,
@@ -143,6 +158,7 @@ class CatalogRepository(private val apiService: FleuristaApiService) {
         }
     }
 
+    // menghapus produk lewat DELETE /api/products/{id} (ditolak 409 jika sudah pernah masuk pesanan)
     suspend fun deleteProduct(id: Int): Result<Unit> {
         return try {
             val response = apiService.deleteProduct(id)

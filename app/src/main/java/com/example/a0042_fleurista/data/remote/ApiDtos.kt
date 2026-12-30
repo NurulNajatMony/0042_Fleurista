@@ -1,3 +1,4 @@
+// file untuk menampung model data JSON request dan response dari backend REST API
 package com.example.a0042_fleurista.data.remote
 
 import com.example.a0042_fleurista.domain.model.Category
@@ -8,17 +9,20 @@ import com.example.a0042_fleurista.domain.model.ProductReview
 import com.example.a0042_fleurista.domain.model.User
 import com.google.gson.annotations.SerializedName
 
+// pembungkus standar untuk semua response JSON dari server
 data class ApiResponse<T>(
     val status: String,
     val message: String? = null,
     val data: T? = null
 )
 
+// untuk membaca pesan error JSON saat request API gagal
 data class ErrorBody(
     val status: String? = null,
     val message: String? = null
 )
 
+// untuk mengirim data pendaftaran akun pelanggan baru
 data class RegisterRequest(
     val name: String,
     val email: String,
@@ -26,35 +30,42 @@ data class RegisterRequest(
     val phone: String
 )
 
+// untuk mengirim email dan password saat login
 data class LoginRequest(
     val email: String,
     val password: String
 )
 
+// untuk mengirim refresh token saat access token kedaluwarsa
 data class RefreshRequest(
     @SerializedName("refresh_token") val refreshToken: String
 )
 
+// untuk mengirim perubahan nama dan nomor HP di halaman profil
 data class UpdateProfileRequest(
     val name: String,
     val phone: String
 )
 
+// untuk mengirim token perangkat Firebase (FCM) ke server
 data class FcmTokenRequest(
     @SerializedName("fcm_token") val fcmToken: String
 )
 
+// menampung token JWT dan data user dari response login
 data class LoginDataDto(
     @SerializedName("access_token") val accessToken: String,
     @SerializedName("refresh_token") val refreshToken: String,
     val user: UserDto
 )
 
+// menampung pasangan token baru dari endpoint refresh
 data class RefreshDataDto(
     @SerializedName("access_token") val accessToken: String,
     @SerializedName("refresh_token") val refreshToken: String
 )
 
+// data user dari server lalu diubah ke model User
 data class UserDto(
     val id: Int,
     val name: String,
@@ -73,11 +84,13 @@ data class UserDto(
     )
 }
 
+// untuk mengirim tambah/ubah kategori produk (khusus admin)
 data class CategoryRequest(
     val name: String,
     val description: String
 )
 
+// data kategori produk dari server
 data class CategoryDto(
     val id: Int,
     val name: String,
@@ -86,6 +99,7 @@ data class CategoryDto(
     fun toDomain() = Category(id = id, name = name, description = description)
 }
 
+// untuk mengirim tambah/ubah produk buket dan stok (khusus admin)
 data class ProductRequest(
     @SerializedName("category_id") val categoryId: Int,
     val name: String,
@@ -95,6 +109,7 @@ data class ProductRequest(
     @SerializedName("image_url") val imageUrl: String?
 )
 
+// data produk beserta rata-rata rating dari server
 data class ProductDto(
     val id: Int,
     @SerializedName("category_id") val categoryId: Int,
@@ -121,6 +136,7 @@ data class ProductDto(
     )
 }
 
+// untuk mengirim tambah/ubah alamat pengiriman pelanggan
 data class AddressRequest(
     val label: String,
     @SerializedName("recipient_name") val recipientName: String,
@@ -128,6 +144,7 @@ data class AddressRequest(
     @SerializedName("full_address") val fullAddress: String
 )
 
+// data alamat pengiriman dari server
 data class AddressDto(
     val id: Int,
     @SerializedName("user_id") val userId: Int,
@@ -146,6 +163,7 @@ data class AddressDto(
     )
 }
 
+// untuk membuat pesanan pre-order baru (khusus pelanggan)
 data class CreateOrderRequest(
     @SerializedName("product_id") val productId: Int,
     @SerializedName("address_id") val addressId: Int,
@@ -154,10 +172,12 @@ data class CreateOrderRequest(
     @SerializedName("greeting_card_text") val greetingCardText: String
 )
 
+// untuk mengubah status pesanan oleh admin
 data class UpdateOrderStatusRequest(
     val status: String
 )
 
+// untuk mengubah jadwal, kartu ucapan, atau membatalkan pesanan Pending oleh pelanggan
 data class UpdateCustomerOrderRequest(
     @SerializedName("address_id") val addressId: Int? = null,
     @SerializedName("delivery_date") val deliveryDate: String? = null,
@@ -165,6 +185,7 @@ data class UpdateCustomerOrderRequest(
     val status: String? = null
 )
 
+// data lengkap transaksi pesanan hasil JOIN dari server
 data class OrderDto(
     val id: Int,
     @SerializedName("order_code") val orderCode: String,
@@ -211,12 +232,14 @@ data class OrderDto(
     )
 }
 
+// untuk mengirim ulasan dan rating bintang 1-5
 data class ReviewRequest(
     @SerializedName("product_id") val productId: Int? = null,
     val rating: Int,
     val comment: String
 )
 
+// data ulasan produk dari server
 data class ReviewDto(
     val id: Int,
     @SerializedName("user_id") val userId: Int,

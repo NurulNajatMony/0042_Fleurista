@@ -1,3 +1,4 @@
+// file ViewModel MVVM untuk state daftar kategori, katalog produk, pencarian, dan filter
 package com.example.a0042_fleurista.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// menampung seluruh state tampilan untuk layar Katalog, Kategori, dan Detail Produk
 data class CatalogUiState(
     val isLoading: Boolean = false,
     val products: List<Product> = emptyList(),
@@ -26,6 +28,7 @@ data class CatalogUiState(
     val successMessage: String? = null
 )
 
+// menangani CRUDS 1 (Kategori) dan CRUDS 2 (Produk) beserta pencarian dan filter
 class CatalogViewModel(
     private val catalogRepository: CatalogRepository,
     private val reviewRepository: ReviewRepository
@@ -34,6 +37,7 @@ class CatalogViewModel(
     private val _uiState = MutableStateFlow(CatalogUiState())
     val uiState: StateFlow<CatalogUiState> = _uiState.asStateFlow()
 
+    // memuat daftar kategori dan daftar produk sekaligus saat halaman Katalog pertama dibuka
     fun loadCatalog() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -43,6 +47,7 @@ class CatalogViewModel(
                 categoryId = _uiState.value.selectedCategoryId
             )
 
+            // simpan data yang berhasil dimuat, atau pertahankan data lama jika salah satu request gagal
             _uiState.update { state ->
                 state.copy(
                     isLoading = false,
@@ -55,16 +60,19 @@ class CatalogViewModel(
         }
     }
 
+    // mengubah teks pencarian produk lalu langsung memfilter ulang data dari API
     fun updateProductSearch(query: String) {
         _uiState.update { it.copy(productSearch = query) }
         refreshProducts()
     }
 
+    // memilih chip kategori (null = "Semua") lalu memfilter ulang daftar produk dari API
     fun selectCategoryFilter(categoryId: Int?) {
         _uiState.update { it.copy(selectedCategoryId = categoryId) }
         refreshProducts()
     }
 
+    // memuat ulang daftar produk sesuai kata kunci pencarian dan kategori yang sedang aktif
     fun refreshProducts() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -83,6 +91,7 @@ class CatalogViewModel(
         }
     }
 
+    // memuat detail satu produk beserta daftar ulasan khusus untuk produk tersebut
     fun loadProductDetail(productId: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -99,6 +108,7 @@ class CatalogViewModel(
         }
     }
 
+    // memvalidasi form produk lalu menambah (id == null) atau mengubah (id != null) produk (khusus Admin)
     fun saveProduct(
         id: Int?,
         categoryId: Int,
@@ -109,12 +119,15 @@ class CatalogViewModel(
         imageUrl: String,
         onDone: () -> Unit
     ) {
+        // ubah input string harga & stok menjadi angka secara aman
         val price = priceText.trim().toDoubleOrNull()
         val stock = stockText.trim().toIntOrNull()
+        // validasi kolom wajib terisi
         if (categoryId <= 0 || name.isBlank() || description.isBlank()) {
             _uiState.update { it.copy(errorMessage = "Kategori, nama produk, dan deskripsi wajib diisi.") }
             return
         }
+        // validasi harga dan stok tidak boleh kosong atau bernilai negatif
         if (price == null || price < 0.0 || stock == null || stock < 0) {
             _uiState.update { it.copy(errorMessage = "Harga dan stok harus berupa angka 0 atau lebih.") }
             return
@@ -132,6 +145,7 @@ class CatalogViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            // perbarui selectedProduct jika sedang membuka halaman detail produk yang sama
                             selectedProduct = if (it.selectedProduct?.id == saved.id) saved else it.selectedProduct,
                             successMessage = if (id == null) "Produk berhasil ditambahkan." else "Produk berhasil diperbarui."
                         )
@@ -146,6 +160,7 @@ class CatalogViewModel(
         }
     }
 
+    // menghapus produk berdasarkan ID (jika pernah masuk pesanan, backend menolak dengan 409 Conflict)
     fun deleteProduct(id: Int, onDone: () -> Unit = {}) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -162,6 +177,7 @@ class CatalogViewModel(
         }
     }
 
+    // memuat daftar kategori dengan kata kunci pencarian untuk halaman Kategori (CRUDS 1)
     fun loadCategories(search: String = _uiState.value.categorySearch) {
         _uiState.update { it.copy(categorySearch = search) }
         viewModelScope.launch {
@@ -177,6 +193,7 @@ class CatalogViewModel(
         }
     }
 
+    // memvalidasi form kategori lalu menambah atau mengubah kategori (khusus Admin)
     fun saveCategory(id: Int?, name: String, description: String, onDone: () -> Unit) {
         if (name.isBlank() || description.isBlank()) {
             _uiState.update { it.copy(errorMessage = "Nama kategori dan deskripsi wajib diisi.") }
@@ -207,6 +224,7 @@ class CatalogViewModel(
         }
     }
 
+    // menghapus kategori (backend menolak dengan 409 Conflict bila masih punya produk terkait)
     fun deleteCategory(id: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -222,6 +240,7 @@ class CatalogViewModel(
         }
     }
 
+    // membersihkan pesan Snackbar error & sukses setelah ditampilkan
     fun clearMessages() {
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }

@@ -1,3 +1,4 @@
+// file ViewModel MVVM untuk data profil akun dan pengelolaan buku alamat pengiriman
 package com.example.a0042_fleurista.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+// menampung state halaman Profil (data akun & daftar alamat CRUDS 4)
 data class ProfileUiState(
     val isLoading: Boolean = false,
     val profile: User? = null,
@@ -21,6 +23,7 @@ data class ProfileUiState(
     val successMessage: String? = null
 )
 
+// mengelola pembaruan profil user dan CRUDS 4 (Buku Alamat Pengiriman)
 class ProfileViewModel(
     private val authRepository: AuthRepository,
     private val profileRepository: ProfileRepository
@@ -29,6 +32,7 @@ class ProfileViewModel(
     private val _uiState = MutableStateFlow(ProfileUiState())
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
+    // memuat profil terbaru dan daftar alamat pengiriman secara bersamaan saat halaman Profil dibuka
     fun loadProfileAndAddresses() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -47,6 +51,7 @@ class ProfileViewModel(
         }
     }
 
+    // memfilter daftar alamat pengiriman berdasarkan kata kunci pencarian (label/nama/alamat)
     fun updateAddressSearch(query: String) {
         _uiState.update { it.copy(addressSearch = query) }
         viewModelScope.launch {
@@ -61,6 +66,7 @@ class ProfileViewModel(
         }
     }
 
+    // memvalidasi lalu memperbarui nama lengkap dan nomor HP user lewat PUT /api/auth/profile
     fun updateProfile(name: String, phone: String, onDone: () -> Unit) {
         if (name.isBlank() || phone.isBlank()) {
             _uiState.update { it.copy(errorMessage = "Nama lengkap dan nomor telepon wajib diisi.") }
@@ -86,6 +92,7 @@ class ProfileViewModel(
         }
     }
 
+    // memvalidasi form lalu menambah (id == null) atau mengubah (id != null) alamat pengiriman
     fun saveAddress(
         id: Int?,
         label: String,
@@ -94,6 +101,7 @@ class ProfileViewModel(
         fullAddress: String,
         onDone: () -> Unit
     ) {
+        // pastikan keempat kolom alamat pengiriman terisi lengkap
         if (label.isBlank() || recipientName.isBlank() || recipientPhone.isBlank() || fullAddress.isBlank()) {
             _uiState.update { it.copy(errorMessage = "Semua kolom alamat pengiriman wajib diisi.") }
             return
@@ -123,6 +131,7 @@ class ProfileViewModel(
         }
     }
 
+    // menghapus alamat pengiriman (backend menolak 409 Conflict jika alamat sudah dipakai di pesanan)
     fun deleteAddress(id: Int) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
@@ -138,6 +147,7 @@ class ProfileViewModel(
         }
     }
 
+    // membersihkan pesan Snackbar error & sukses
     fun clearMessages() {
         _uiState.update { it.copy(errorMessage = null, successMessage = null) }
     }
