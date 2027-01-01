@@ -184,6 +184,7 @@ fun CategoryScreen(
     if (showFormDialog) {
         var name by remember(editingCategory) { mutableStateOf(editingCategory?.name.orEmpty()) }
         var description by remember(editingCategory) { mutableStateOf(editingCategory?.description.orEmpty()) }
+        var formError by remember(editingCategory) { mutableStateOf<String?>(null) }
 
         AlertDialog(
             onDismissRequest = { showFormDialog = false },
@@ -209,12 +210,24 @@ fun CategoryScreen(
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    formError?.let { err ->
+                        Text(
+                            text = err,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    catalogViewModel.saveCategory(editingCategory?.id, name, description) {
-                        showFormDialog = false
+                    if (name.isBlank() || description.isBlank()) {
+                        formError = "Nama kategori dan deskripsi wajib diisi."
+                    } else {
+                        formError = null
+                        catalogViewModel.saveCategory(editingCategory?.id, name, description) {
+                            showFormDialog = false
+                        }
                     }
                 }) {
                     Text("Simpan", fontWeight = FontWeight.Bold)

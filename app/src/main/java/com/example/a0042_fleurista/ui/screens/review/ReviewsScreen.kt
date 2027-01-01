@@ -379,6 +379,7 @@ fun ReviewFormDialog(
     var productExpanded by remember { mutableStateOf(false) }
     var rating by remember { mutableIntStateOf(initial?.rating ?: 5) }
     var comment by remember { mutableStateOf(initial?.comment.orEmpty()) }
+    var formError by remember(initial, lockedProductId) { mutableStateOf<String?>(null) }
 
     val selectedProductName = products.firstOrNull { it.id == selectedProductId }?.name
         ?: initial?.productName
@@ -450,10 +451,33 @@ fun ReviewFormDialog(
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
+                formError?.let { err ->
+                    Text(
+                        text = err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(selectedProductId, rating, comment) }) {
+            TextButton(onClick = {
+                when {
+                    initial == null && selectedProductId <= 0 -> {
+                        formError = "Silakan pilih produk yang ingin diulas."
+                    }
+                    rating !in 1..5 -> {
+                        formError = "Pilih rating bintang antara 1 sampai 5."
+                    }
+                    comment.isBlank() -> {
+                        formError = "Komentar ulasan tidak boleh kosong."
+                    }
+                    else -> {
+                        formError = null
+                        onSave(selectedProductId, rating, comment)
+                    }
+                }
+            }) {
                 Text("Kirim", fontWeight = FontWeight.Bold)
             }
         },

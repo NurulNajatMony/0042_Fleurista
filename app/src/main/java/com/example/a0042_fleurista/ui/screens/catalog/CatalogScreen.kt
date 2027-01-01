@@ -706,6 +706,8 @@ fun ProductFormDialog(
     var price by remember { mutableStateOf(initial?.price?.toLong()?.toString().orEmpty()) }
     var stock by remember { mutableStateOf(initial?.stock?.toString().orEmpty()) }
     var imageUrl by remember { mutableStateOf(initial?.imageUrl.orEmpty()) }
+    // pesan error validasi langsung di dalam dialog agar langsung terbaca pengguna (NFR-08)
+    var formError by remember(initial) { mutableStateOf<String?>(null) }
 
     val selectedCategoryName = categories.firstOrNull { it.id == selectedCategoryId }?.name
         ?: "Pilih Kategori"
@@ -792,10 +794,32 @@ fun ProductFormDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                formError?.let { err ->
+                    Text(
+                        text = err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(selectedCategoryId, name, description, price, stock, imageUrl) }) {
+            TextButton(onClick = {
+                val parsedPrice = price.trim().toDoubleOrNull()
+                val parsedStock = stock.trim().toIntOrNull()
+                when {
+                    selectedCategoryId <= 0 || name.isBlank() || description.isBlank() -> {
+                        formError = "Kategori, nama produk, dan deskripsi wajib diisi."
+                    }
+                    parsedPrice == null || parsedPrice < 0.0 || parsedStock == null || parsedStock < 0 -> {
+                        formError = "Harga dan stok harus berupa angka 0 atau lebih."
+                    }
+                    else -> {
+                        formError = null
+                        onSave(selectedCategoryId, name, description, price, stock, imageUrl)
+                    }
+                }
+            }) {
                 Text("Simpan", fontWeight = FontWeight.Bold)
             }
         },

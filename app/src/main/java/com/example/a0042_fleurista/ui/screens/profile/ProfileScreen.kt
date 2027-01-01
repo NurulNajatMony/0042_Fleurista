@@ -310,6 +310,7 @@ fun ProfileScreen(
     if (showEditProfileDialog && user != null) {
         var name by remember(user) { mutableStateOf(user.name) }
         var phone by remember(user) { mutableStateOf(user.phone) }
+        var formError by remember(user) { mutableStateOf<String?>(null) }
 
         AlertDialog(
             onDismissRequest = { showEditProfileDialog = false },
@@ -331,12 +332,24 @@ fun ProfileScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    formError?.let { err ->
+                        Text(
+                            text = err,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    profileViewModel.updateProfile(name, phone) {
-                        showEditProfileDialog = false
+                    if (name.isBlank() || phone.isBlank()) {
+                        formError = "Nama lengkap dan nomor telepon wajib diisi."
+                    } else {
+                        formError = null
+                        profileViewModel.updateProfile(name, phone) {
+                            showEditProfileDialog = false
+                        }
                     }
                 }) {
                     Text("Simpan", fontWeight = FontWeight.Bold)
@@ -402,6 +415,7 @@ fun AddressFormDialog(
     var recipientName by remember(initial) { mutableStateOf(initial?.recipientName.orEmpty()) }
     var recipientPhone by remember(initial) { mutableStateOf(initial?.recipientPhone.orEmpty()) }
     var fullAddress by remember(initial) { mutableStateOf(initial?.fullAddress.orEmpty()) }
+    var formError by remember(initial) { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -442,10 +456,24 @@ fun AddressFormDialog(
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth()
                 )
+                formError?.let { err ->
+                    Text(
+                        text = err,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(label, recipientName, recipientPhone, fullAddress) }) {
+            TextButton(onClick = {
+                if (label.isBlank() || recipientName.isBlank() || recipientPhone.isBlank() || fullAddress.isBlank()) {
+                    formError = "Semua kolom alamat pengiriman wajib diisi."
+                } else {
+                    formError = null
+                    onSave(label, recipientName, recipientPhone, fullAddress)
+                }
+            }) {
                 Text("Simpan", fontWeight = FontWeight.Bold)
             }
         },

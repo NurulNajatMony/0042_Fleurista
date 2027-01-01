@@ -290,6 +290,7 @@ fun OrderDetailScreen(
     if (showEditPendingDialog && order != null) {
         var newDate by remember(order) { mutableStateOf(order.deliveryDate) }
         var newCard by remember(order) { mutableStateOf(order.greetingCardText) }
+        var formError by remember(order) { mutableStateOf<String?>(null) }
 
         AlertDialog(
             onDismissRequest = { showEditPendingDialog = false },
@@ -310,12 +311,24 @@ fun OrderDetailScreen(
                         minLines = 3,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    formError?.let { err ->
+                        Text(
+                            text = err,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    orderViewModel.updatePendingOrderByCustomer(order.id, newDate, newCard) {
-                        showEditPendingDialog = false
+                    if (newDate.isBlank()) {
+                        formError = "Tanggal kirim wajib diisi."
+                    } else {
+                        formError = null
+                        orderViewModel.updatePendingOrderByCustomer(order.id, newDate, newCard) {
+                            showEditPendingDialog = false
+                        }
                     }
                 }) {
                     Text("Simpan", fontWeight = FontWeight.Bold)
